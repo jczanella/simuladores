@@ -570,7 +570,9 @@ function calcular(){
   // ── FLAT (só em tela) ──
   let K=passosInteiros();
   let rotulo=flatK===0?'Nenhum':flatK<=K?`+${flatK} p.p.`:'Flat total';
-  let html=`
+  // MOSTRAR_FLAT=false: flat oculto do usuário e do cliente (pedido do usuário, 2026-12-02)
+  const MOSTRAR_FLAT=false;
+  let html=`${MOSTRAR_FLAT?`
   <div class="flat-card">
     <div class="flat-info">
       <span class="cet-label">Flat (${formatPerc(f*100)}% do financiado)</span>
@@ -586,7 +588,7 @@ function calcular(){
       <span class="flat-absorvido"><strong>${format2(absorvido)}%</strong> do flat sendo absorvido no valor do equipamento</span>
       ${acr>0?`<span class="flat-novo">Acréscimo R$ ${format2(acr)} · novo valor do equipamento R$ ${format2(valorV)}</span>`:''}
     </div>
-  </div>
+  </div>`:''}
   <div class="cet-banner">
     <div class="cet-item"><span class="cet-label">Valor do Bem</span><span class="cet-value">R$ ${format2(valorV)}</span></div>
     <div class="cet-item"><span class="cet-label">Saldo Financiado</span><span class="cet-value">R$ ${format2(saldoFin)}</span></div>
