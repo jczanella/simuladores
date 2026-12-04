@@ -192,7 +192,7 @@ tfoot td:nth-child(3){opacity:.8;font-weight:400;}
   display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;
 }
 .flat-info{display:flex;flex-direction:column;gap:3px;}
-.flat-ctrl{display:none;flex-direction:column;gap:6px;} /* oculto a pedido do usuário (2026-12-02); trocar para display:flex para reexibir */
+.flat-ctrl{display:flex;flex-direction:column;gap:6px;} /* reexibido a pedido do usuário (2026-12-04) */
 .flat-ctrl-title{font-size:.68rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-soft);}
 .stepper{display:flex;align-items:center;gap:8px;}
 .stepper button{
@@ -247,9 +247,9 @@ tfoot td:nth-child(3){opacity:.8;font-weight:400;}
       <div class="field">
         <label>Periodicidade</label>
         <select id="selectPeriodicidade" onchange="atualizarPrazos()">
-          <option value="1" selected>Mensal</option>
+          <option value="1">Mensal</option>
           <option value="6">Semestral</option>
-          <option value="12">Anual</option>
+          <option value="12" selected>Anual</option>
         </select>
       </div>
 
@@ -570,8 +570,8 @@ function calcular(){
   // ── FLAT (só em tela) ──
   let K=passosInteiros();
   let rotulo=flatK===0?'Nenhum':flatK<=K?`+${flatK} p.p.`:'Flat total';
-  // MOSTRAR_FLAT=false: flat oculto do usuário e do cliente (pedido do usuário, 2026-12-02)
-  const MOSTRAR_FLAT=false;
+  // MOSTRAR_FLAT=true: flat reexibido em tela (pedido do usuário, 2026-12-04; esteve oculto de 2026-12-02 a 2026-12-04)
+  const MOSTRAR_FLAT=true;
   let html=`${MOSTRAR_FLAT?`
   <div class="flat-card">
     <div class="flat-info">
