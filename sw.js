@@ -1,4 +1,4 @@
-const CACHE = 'simuladores-v1';
+const CACHE = 'simuladores-v2';   // v2 (14/12/2026): apaga o cache antigo, que ainda tinha o CDC TT Importados
 
 const ARQUIVOS = [
   '/simuladores/',
@@ -17,7 +17,6 @@ const ARQUIVOS = [
   '/simuladores/AG_pronamp.html',
   '/simuladores/AG_tfbdolar.html',
   '/simuladores/AG_cdcnaorural.html',
-  '/simuladores/AG_cdcttimportados.html',
   '/simuladores/manifest.json',
   '/simuladores/icon-192.png',
   '/simuladores/icon-512.png',
