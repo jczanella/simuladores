@@ -98,14 +98,7 @@ main{max-width:900px;margin:0 auto;padding:28px 16px 0;}
 }
 .field input:focus,.field select:focus{border-color:var(--blue);}
 
-.taxa-info{
-  padding:9px 11px;
-  border:1.5px solid var(--border);
-  border-radius:8px;
-  font-size:.93rem;
-  color:var(--blue);font-weight:600;
-  background:var(--blue-pale);
-}
+.hint{font-size:.75rem;color:var(--text-soft);line-height:1.5;margin-top:10px;}
 
 /* ── BUTTONS ── */
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
@@ -227,11 +220,17 @@ tfoot td:nth-child(3){opacity:.8;font-weight:400;}
       </div>
 
       <div class="field">
-        <label>Taxa de Juros</label>
-        <div class="taxa-info">1,52% a.m. / 19,92% a.a.</div>
+        <label>Taxa a.m. (%)</label>
+        <input id="taxaMes" type="text" inputmode="decimal">
+      </div>
+
+      <div class="field">
+        <label>Taxa a.a. (%)</label>
+        <input id="taxaAno" type="text" inputmode="decimal">
       </div>
 
     </div>
+    <div id="taxaHint" class="hint"></div>
 
     <div class="btn-row">
       <button class="btn btn-primary" onclick="simular()">
@@ -274,7 +273,28 @@ function mask(el){
 }
 
 // ========= CONSTANTES =========
-const TAXA = 0.0152;  // 1,52% a.m. fixa
+const TAXA_SUGERIDA = 0.0152;  // 1,52% a.m. — sugestão inicial, editável pelo usuário
+
+// ========= TAXA (a.m. e a.a. editáveis e sincronizadas) =========
+let taxaMensal=TAXA_SUGERIDA;  // fração (0,0152 = 1,52% a.m.)
+function aaParaAm(aa){return Math.pow(1+aa,1/12)-1;}
+function amParaAa(am){return Math.pow(1+am,12)-1;}
+// 2 a 4 casas decimais (taxa digitada pode ter mais de 2)
+function fmtTaxa(v){return v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:4});}
+function fmtAa(am){return am===TAXA_SUGERIDA?format2(amParaAa(am)*100):fmtTaxa(amParaAa(am)*100);}
+function exibirTaxa(){
+  taxaMes.value=fmtTaxa(taxaMensal*100);
+  taxaAno.value=fmtAa(taxaMensal);
+}
+function aplicarTaxaSugerida(){taxaMensal=TAXA_SUGERIDA;exibirTaxa();}
+// Aceita só dígitos e uma vírgula (ponto vira vírgula); devolve a fração
+function filtrarTaxa(el){
+  let raw=el.value.replace(/\./g,',').replace(/[^0-9,]/g,'');
+  let parts=raw.split(',');
+  if(parts.length>2) raw=parts[0]+','+parts.slice(1).join('');
+  if(el.value!==raw) el.value=raw;
+  return parseFloat(raw.replace(',','.'))/100;
+}
 
 // ========= PMT (Price — parcelas iguais) =========
 function calcPMT(pv,i,n){
@@ -343,6 +363,24 @@ window.onload=function(){
   mask(valor);
   mask(valorEntrada);
 
+  aplicarTaxaSugerida();
+  taxaHint.textContent=`Taxa sugerida: ${format2(TAXA_SUGERIDA*100)}% a.m. / ${format2(amParaAa(TAXA_SUGERIDA)*100)}% a.a. Pode ser alterada; apague o campo para voltar à sugestão.`;
+  taxaMes.oninput=()=>{
+    let v=filtrarTaxa(taxaMes);
+    if(isNaN(v))return;
+    taxaMensal=v;
+    taxaAno.value=fmtAa(v);
+  };
+  taxaAno.oninput=()=>{
+    let v=filtrarTaxa(taxaAno);
+    if(isNaN(v))return;
+    taxaMensal=aaParaAm(v);
+    taxaMes.value=fmtTaxa(taxaMensal*100);
+  };
+  // Ao sair: campo vazio volta à taxa sugerida; senão reexibe formatado
+  taxaMes.onblur=()=>{if(isNaN(filtrarTaxa(taxaMes)))aplicarTaxaSugerida();else exibirTaxa();};
+  taxaAno.onblur=()=>{if(isNaN(filtrarTaxa(taxaAno)))aplicarTaxaSugerida();else exibirTaxa();};
+
   percEntrada.oninput=()=>{
     let raw=percEntrada.value.replace(/[^0-9,]/g,'');
     let parts=raw.split(',');
@@ -395,9 +433,10 @@ function simular(){
   if(saldoFin<=0){alert("O saldo financiado deve ser maior que zero.");return;}
 
   let prazoV=parseInt(prazo.value);
-  let iof=calcularIOF(saldoFin,TAXA,prazoV);
+  let taxa=taxaMensal;
+  let iof=calcularIOF(saldoFin,taxa,prazoV);
   let total=round2(saldoFin+iof);
-  let pmt=round2(calcPMT(total,TAXA,prazoV));
+  let pmt=round2(calcPMT(total,taxa,prazoV));
 
   tabela=[];
   fluxo=[-saldoFin];  // CET: cliente recebe saldoFin; IOF é custo financiado
@@ -407,7 +446,7 @@ function simular(){
 
   for(let i=1;i<=prazoV;i++){
     let dataAtual=new Date(baseDate.getFullYear(),baseDate.getMonth()+i,baseDate.getDate());
-    let juros=round2(saldo*TAXA);
+    let juros=round2(saldo*taxa);
     let amort,parcela;
     if(i<prazoV){
       amort=round2(pmt-juros);
@@ -421,7 +460,6 @@ function simular(){
     saldo=round2(saldo-amort);
   }
 
-  let taxaAa=Math.pow(1+TAXA,12)-1;
   let cetMensal=calcularCET(fluxo);
   let cetAnual=Math.pow(1+cetMensal,12)-1;
 
@@ -430,7 +468,7 @@ function simular(){
   let totValor=round2(tabela.reduce((a,r)=>a+r[5],0));
 
   simParams={valorV,perc,entrada,prazoV,saldoFin,iof,total,
-    taxaMes:format2(TAXA*100),taxaAa:format2(taxaAa*100),
+    taxaMes:fmtTaxa(taxa*100),taxaAa:fmtAa(taxa),
     cetMensal:format2(cetMensal*100),cetAnual:format2(cetAnual*100),
     pmt,totAmort,totJuros,totValor};
 
